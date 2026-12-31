@@ -1,11 +1,7 @@
-{{ $passphrase := promptStringOnce . "passphrase" "passphrase" -}}
-
-encryption = "gpg"
-[data]
-    passphrase = {{ $passphrase | quote }}
-[gpg]
-    symmetric = true
-    args = ["--batch", "--passphrase", {{ $passphrase | quote }}, "--no-symkey-cache"]
+encryption = "age"
+[age]
+    identity = "~/.config/chezmoi/key.txt"
+    recipient = "age1uq6awsfqcl3gcs7mpewa78ps2a9d68mcf4m52axqgjlf82g8rf4q5ur7l9"
 
 {{ if lookPath "code" -}}
 [edit]
