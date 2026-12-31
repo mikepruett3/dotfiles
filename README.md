@@ -33,3 +33,8 @@ PowerShell -NoProfile -ExecutionPolicy Bypass -Command "iex ((New-Object System.
 ```powershell
 chezmoi init --apply https://github.com/mikepruett3/dotfiles.git
 ```
+
+## Configuration guide
+
+See [docs/configuration.md](docs/configuration.md) for encrypted files (age), kubectl and talosctl multi-cluster setup, and the split git configuration.
+
