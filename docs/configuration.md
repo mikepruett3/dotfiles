@@ -231,7 +231,7 @@ runs:
 
 | Machine | Helper |
 |---|---|
-| Windows | Git Credential Manager (Windows Credential Manager) |
+| Windows | Git Credential Manager (Windows Credential Manager), from `ucrt64` (falls back to `mingw64` on older Git for Windows) |
 | WSL | The Windows Git Credential Manager (shares Windows credentials) |
 | Linux desktop with GCM | GCM, `credentialStore = secretservice` (keyring) |
 | Linux headless with GCM | GCM, `credentialStore = cache` |
