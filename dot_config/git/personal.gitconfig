@@ -1,0 +1,31 @@
+# Personal git servers. Loaded on every machine from ~/.gitconfig.
+# Wildcards match any subdomain, so new servers under these domains need no
+# new entry (they do not match the bare domain itself).
+
+[credential "https://*.nixdevil.com"]
+	username = "mikepruett3@gmail.com"
+	provider = generic
+
+[credential "http://atticus.nixdevil.com"]
+	username = "mikepruett3@gmail.com"
+	provider = generic
+
+[credential "https://*.torafuma.com"]
+	username = "mikepruett3@gmail.com"
+	provider = generic
+
+[credential "https://gitea.puma-kelvin.ts.net"]
+	username = "mikepruett3@gmail.com"
+	provider = generic
+
+# git.torafuma.com uses a certificate git cannot verify. Kept to exact hosts
+# on purpose; never widen sslVerify = false to a wildcard.
+[http "https://git.torafuma.com"]
+	sslVerify = false
+
+[http "https://refresh_token.git.torafuma.com"]
+	sslVerify = false
+
+# Use SSH for git.nixdevil.com remotes
+[url "ssh://git@atticus.nixdevil.com/"]
+	insteadOf = https://git.nixdevil.com/
