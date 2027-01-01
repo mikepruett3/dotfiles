@@ -61,6 +61,12 @@ REM Set up sudo: built-in sudo on Windows 11, gsudo on Windows 10.
 REM Already elevated here, so run the script directly.
 PowerShell -NoProfile -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-Sudo.ps1"
 
+REM Set the Execution Policy for Windows PowerShell 5.1 (its default on
+REM Windows client is Restricted, which blocks the profile and its functions).
+REM Done early so it is set even if a later step fails. -Force skips the
+REM confirmation prompt. PowerShell 7 keeps its own policy (RemoteSigned).
+PowerShell -NoProfile -Command "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force"
+
 REM Note: "IF ERRORLEVEL 0" is always true (it means errorlevel >= 0), so each
 REM section below checks "IF NOT ERRORLEVEL 1" (errorlevel is 0) instead.
 WHERE /Q "winget"
@@ -371,8 +377,6 @@ IF NOT ERRORLEVEL 1 (
 REM Installing Nerd Fonts, if missing
 PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-NerdFonts.ps1" -Name "Hack"
 
-REM Set the Execution Policy
-PowerShell -Command "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser"
 
 REM Copy Images from MinIO, if missing
 IF NOT EXIST .\Images\ MKDIR .\Images\
