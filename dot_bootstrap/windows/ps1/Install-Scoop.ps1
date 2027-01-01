@@ -56,6 +56,7 @@ if (-not (Get-Command -Name "scoop" -ErrorAction SilentlyContinue)) {
 # it with winget before calling this script).
 $Buckets = @{
   "extras" = $null
+  "nirsoft" = $null
   "foosel" = "https://github.com/foosel/scoop-bucket"
 }
 $Existing = @(scoop bucket list | ForEach-Object { $_.Name })

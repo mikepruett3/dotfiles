@@ -180,11 +180,6 @@ IF NOT ERRORLEVEL 1 (
         CALL :winget "MediaArea.MediaInfo"
     )
 
-    REM WHERE /Q "mc"
-    REM IF ERRORLEVEL 1 (
-    REM     CALL :winget "MinIO.Client"
-    REM )
-
     WHERE /Q "mpv"
     IF ERRORLEVEL 1 (
         CALL :winget "mpv-player.mpv"
@@ -334,9 +329,6 @@ CALL :refreshpath
 
 WHERE /Q "scoop"
 IF NOT ERRORLEVEL 1 (
-    CALL scoop bucket add main
-    CALL scoop bucket add nirsoft
-
     WHERE /Q "bulkfilechanger"
     IF ERRORLEVEL 1 (
         CALL :scoop "bulkfilechanger"
@@ -378,9 +370,6 @@ IF NOT ERRORLEVEL 1 (
 
 REM Installing Nerd Fonts, if missing
 PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-NerdFonts.ps1" -Name "Hack"
-
-REM Installing dotposh, if missing
-REM PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-dotposh.ps1"
 
 REM Set the Execution Policy
 PowerShell -Command "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser"
