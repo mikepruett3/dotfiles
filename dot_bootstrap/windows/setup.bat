@@ -1,48 +1,88 @@
 @ECHO OFF
 
-GSUDO status IsElevated --no-output && GOTO :IsElevated
+REM Elevation check without gsudo: FLTMC only succeeds as administrator.
+REM Works on Windows 10 and 11, and on a fresh machine before anything is
+REM installed. (NET SESSION is avoided: it also fails when the Server service
+REM is stopped, which would cause an endless elevation loop.)
+FLTMC >NUL 2>&1
+IF %ERRORLEVEL% EQU 0 GOTO :IsElevated
 
-ECHO Admin rights needed. Elevating using gsudo.
-GSUDO "%~f0" %*
-IF ERRORLEVEL 999 (
+ECHO Admin rights needed. Elevating...
+REM An elevated process started with RunAs always begins in System32, so pass
+REM the current folder along and change back to it (needed for .\Images\).
+SET "BOOTSTRAP_CWD=%CD%"
+SET "BOOTSTRAP_SCRIPT=%~f0"
+PowerShell -NoProfile -Command "Start-Process -FilePath $env:ComSpec -Verb RunAs -Wait -ArgumentList ('/c cd /d ' + [char]34 + $env:BOOTSTRAP_CWD + [char]34 + ' && ' + [char]34 + $env:BOOTSTRAP_SCRIPT + [char]34)"
+IF ERRORLEVEL 1 (
     ECHO Failed to elevate!
 )
 EXIT /B %ERRORLEVEL%
+
+REM ---------------------------------------------------------------------------
+REM Helper subroutines. Each one must end with GOTO :EOF so CALL returns to
+REM the caller instead of starting the install list over.
+REM ---------------------------------------------------------------------------
 
 :winget
 ECHO.
 ECHO Installing Package - %~1
 START "Install Package - %~1" /I /WAIT /B winget.exe install %~1
-GOTO :IsElevated
+GOTO :EOF
 
 :scoop
 ECHO.
 ECHO Installing Package - %~1
 START "Install Package - %~1" /I /WAIT /B scoop install %~1
-GOTO :IsElevated
+GOTO :EOF
 
 :go
 ECHO.
 ECHO Installing Go Package - %~1
 START "Install Go Package - %~1" /I /WAIT /B go.exe install %~1
-GOTO :IsElevated
+GOTO :EOF
 
 :npm
 ECHO.
 ECHO Installing NPM Package - %~1
 START "Install NPM Package - %~1" /I /WAIT /B npm install -g %~1
-GOTO :IsElevated
+GOTO :EOF
+
+:refreshpath
+REM Reload PATH from the registry so tools installed earlier in this run
+REM (go, node/npm, scoop) can be found by the steps that follow.
+REM (The PowerShell path is deliberately unquoted: a FOR /F command that starts
+REM with a quote gets its quotes stripped by cmd. %SystemRoot% has no spaces.)
+FOR /F "usebackq delims=" %%P IN (`%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"`) DO SET "PATH=%%P"
+GOTO :EOF
 
 :IsElevated
 
-REM Install Sudo package, if missing
-PowerShell -Command "Start-Process PowerShell -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-Sudo.ps1"' -Verb RunAs" -Wait
+REM Set up sudo: built-in sudo on Windows 11, gsudo on Windows 10.
+REM Already elevated here, so run the script directly.
+PowerShell -NoProfile -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-Sudo.ps1"
 
+REM Note: "IF ERRORLEVEL 0" is always true (it means errorlevel >= 0), so each
+REM section below checks "IF NOT ERRORLEVEL 1" (errorlevel is 0) instead.
 WHERE /Q "winget"
-IF ERRORLEVEL 0 (
+IF NOT ERRORLEVEL 1 (
+    WHERE /Q "86box"
+    IF ERRORLEVEL 1 (
+        CALL :winget "86Box.86Box"
+    )
+
     WHERE /Q "age"
     IF ERRORLEVEL 1 (
         CALL :winget "FiloSottile.age"
+    )
+
+    WHERE /Q "aria2c"
+    IF ERRORLEVEL 1 (
+        CALL :winget "aria2.aria2"
+    )
+
+    WHERE /Q "aws"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Amazon.AWSCLI"
     )
 
     WHERE /Q "bat"
@@ -75,6 +115,11 @@ IF ERRORLEVEL 0 (
         CALL :winget "eza-community.eza"
     )
 
+    WHERE /Q "flux"
+    IF ERRORLEVEL 1 (
+        CALL :winget "FluxCD.Flux"
+    )
+
     WHERE /Q "fzf"
     IF ERRORLEVEL 1 (
         CALL :winget "junegunn.fzf"
@@ -100,6 +145,26 @@ IF ERRORLEVEL 0 (
         CALL :winget "GnuPG.GnuPG"
     )
 
+    WHERE /Q "helm"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Helm.Helm"
+    )
+
+    WHERE /Q "kubectl"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Kubernetes.kubectl"
+    )
+
+    WHERE /Q "java"
+    IF ERRORLEVEL 1 (
+        CALL :winget "EclipseAdoptium.Temurin.8.JDK"
+    )
+
+    WHERE /Q "javaws"
+    IF ERRORLEVEL 1 (
+        CALL :winget "AdoptOpenJDK.IcedTea-Web"
+    )
+
     WHERE /Q "less"
     IF ERRORLEVEL 1 (
         CALL :winget "jftuga.less"
@@ -115,9 +180,14 @@ IF ERRORLEVEL 0 (
         CALL :winget "MediaArea.MediaInfo"
     )
 
-    WHERE /Q "mc"
+    REM WHERE /Q "mc"
+    REM IF ERRORLEVEL 1 (
+    REM     CALL :winget "MinIO.Client"
+    REM )
+
+    WHERE /Q "mpv"
     IF ERRORLEVEL 1 (
-        CALL :winget "MinIO.Client"
+        CALL :winget "mpv-player.mpv"
     )
 
     WHERE /Q "mutool"
@@ -138,7 +208,36 @@ IF ERRORLEVEL 0 (
     WHERE /Q "nvim"
     IF ERRORLEVEL 1 (
         CALL :winget "Neovim.Neovim"
-        CALL :npm "neovim"
+    )
+
+    WHERE /Q "packer"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Hashicorp.Packer"
+    )
+
+    WHERE /Q "procexp"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Microsoft.Sysinternals.Suite"
+    )
+
+    WHERE /Q "putty"
+    IF ERRORLEVEL 1 (
+        CALL :winget "PuTTY.PuTTY"
+    )
+
+    WHERE /Q "py"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Python.PythonInstallManager"
+    )
+
+    WHERE /Q "rclone"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Rclone.Rclone"
+    )
+
+    WHERE /Q "restic"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Restic.Restic"
     )
 
     WHERE /Q "rg"
@@ -146,23 +245,101 @@ IF ERRORLEVEL 0 (
         CALL :winget "BurntSushi.ripgrep.MSVC"
     )
 
+    WHERE /Q "rufus"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Rufus.Rufus"
+    )
+
+    WHERE /Q "sops"
+    IF ERRORLEVEL 1 (
+        CALL :winget "SecretsOPerationS.SOPS"
+    )
+
+    WHERE /Q "spacesniffer"
+    IF ERRORLEVEL 1 (
+        CALL :winget "UderzoSoftware.SpaceSniffer"
+    )
+
     WHERE /Q "starship"
     IF ERRORLEVEL 1 (
         CALL :winget "Starship.Starship"
     )
+
+    WHERE /Q "tofu"
+    IF ERRORLEVEL 1 (
+        CALL :winget "OpenTofu.Tofu"
+    )
+
+    WHERE /Q "yt-dlp"
+    IF ERRORLEVEL 1 (
+        CALL :winget "yt-dlp.yt-dlp"
+        CALL :winget "yt-dlp.FFmpeg"
+    )
+
+    WHERE /Q "talosctl"
+    IF ERRORLEVEL 1 (
+        CALL :winget "Sidero.talosctl"
+    )
+
+    WHERE /Q "uv"
+    IF ERRORLEVEL 1 (
+        CALL :winget "astral-sh.uv"
+    )
+
+    WHERE /Q "vlc"
+    IF ERRORLEVEL 1 (
+        CALL :winget "VideoLAN.VLC"
+    )
+
+    WHERE /Q "wget2"
+    IF ERRORLEVEL 1 (
+        CALL :winget "GNU.Wget2"
+    )
+
+    REM Installing additional packages via winget
+    CALL :winget "AutoHotkey.AutoHotkey"
+    CALL :winget "ScooterSoftware.BeyondCompare.4"
+    CALL :winget "Bitwarden.Bitwarden"
+    CALL :winget "Ridgecrop.guiformat"
+    CALL :winget "NirSoft.IconsExtract"
+    CALL :winget "Google.Chrome"
+    CALL :winget "HDDGURU.HDDRawCopyTool"
+    CALL :winget "Obsidian.Obsidian"
+    CALL :winget "Postman.Postman"
+    CALL :winget "Devolutions.RemoteDesktopManager"
+    CALL :winget "SDAssociation.SDMemoryCardFormatter"
+    CALL :winget "SumatraPDF.SumatraPDF"
+    CALL :winget "Ubiquiti.IdentityDesktop.Endpoint"
+    CALL :winget "RARLab.WinRAR"
+    CALL :winget "WinSCP.WinSCP"
+)
+
+REM Pick up PATH changes from the winget installs (go, node/npm, ...)
+CALL :refreshpath
+
+REM Neovim's node provider, once npm is available
+WHERE /Q "npm"
+IF NOT ERRORLEVEL 1 (
+    CALL npm ls -g neovim >NUL 2>&1
+    IF ERRORLEVEL 1 (
+        CALL :npm "neovim"
+    )
 )
 
 WHERE /Q "scoop"
-IF ERRORLEVEL 0 (
+IF NOT ERRORLEVEL 1 (
+    CALL scoop bucket add main
+    CALL scoop bucket add nirsoft
+
+    WHERE /Q "bulkfilechanger"
+    IF ERRORLEVEL 1 (
+        CALL :scoop "bulkfilechanger"
+    )
+
     WHERE /Q "file"
     IF ERRORLEVEL 1 (
         CALL :scoop "file"
     )
-
-    REM WHERE /Q "mpv"
-    REM IF ERRORLEVEL 1 (
-    REM     CALL :scoop "mpv"
-    REM )
 
     WHERE /Q "chroma"
     IF ERRORLEVEL 1 (
@@ -171,7 +348,7 @@ IF ERRORLEVEL 0 (
 )
 
 WHERE /Q "go"
-IF ERRORLEVEL 0 (
+IF NOT ERRORLEVEL 1 (
     WHERE /Q "ansiart2utf8"
     IF ERRORLEVEL 1 (
         CALL :go "github.com/BourgeoisBear/ansiart2utf8/ansiart2utf8@latest"
@@ -197,19 +374,20 @@ REM Installing Nerd Fonts, if missing
 PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-NerdFonts.ps1" -Name "Hack"
 
 REM Installing dotposh, if missing
-PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-dotposh.ps1"
+REM PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-dotposh.ps1"
 
 REM Set the Execution Policy
 PowerShell -Command "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser"
 
 REM Copy Images from MinIO, if missing
 IF NOT EXIST .\Images\ MKDIR .\Images\
-IF NOT EXIST .\Images\wallpapers\ mc cp --recursive minio .\Images\
+IF NOT EXIST .\Images\wallpapers\ rclone copy wasabi:images-mp .\Images\
 
 REM Import Registry entries
 REG IMPORT %USERPROFILE%\.bootstrap\windows\registry\add-vscode-context-menu.reg
 REG IMPORT %USERPROFILE%\.bootstrap\windows\registry\cmdhere.reg
 
-RefreshEnv.cmd
+ECHO.
+ECHO Bootstrap complete. Open a new terminal to pick up PATH changes.
 
 EXIT /B
