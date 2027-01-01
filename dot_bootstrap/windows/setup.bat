@@ -386,7 +386,6 @@ IF NOT ERRORLEVEL 1 (
 REM Installing Nerd Fonts, if missing
 PowerShell -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-NerdFonts.ps1" -Name "Hack"
 
-
 REM Copy Images from MinIO, if missing
 IF NOT EXIST .\Images\ MKDIR .\Images\
 IF NOT EXIST .\Images\wallpapers\ rclone copy wasabi:images-mp .\Images\
