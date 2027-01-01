@@ -326,6 +326,12 @@ IF NOT ERRORLEVEL 1 (
     )
 )
 
+REM Install scoop (and its extras/foosel buckets), if missing. Runs after the
+REM winget section because scoop buckets need git. Then reload PATH so the
+REM scoop section below can find it.
+PowerShell -NoProfile -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-Scoop.ps1"
+CALL :refreshpath
+
 WHERE /Q "scoop"
 IF NOT ERRORLEVEL 1 (
     CALL scoop bucket add main
