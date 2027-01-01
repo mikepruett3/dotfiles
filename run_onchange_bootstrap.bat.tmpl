@@ -2,6 +2,10 @@
 @ECHO OFF
 
 REM %USERPROFILE%\.bootstrap\windows\setup.bat hash: {{ include "dot_bootstrap/windows/setup.bat" | sha256sum }}
+REM %USERPROFILE%\.bootstrap\windows\setup.bat hash: {{ include "dot_bootstrap/windows/ps1/Install-Scoop.ps1" | sha256sum }}
+REM %USERPROFILE%\.bootstrap\windows\setup.bat hash: {{ include "dot_bootstrap/windows/ps1/Install-NerdFonts.ps1" | sha256sum }}
+REM %USERPROFILE%\.bootstrap\windows\setup.bat hash: {{ include "dot_bootstrap/windows/ps1/Install-Sudo.ps1" | sha256sum }}
+REM %USERPROFILE%\.bootstrap\windows\setup.bat hash: {{ include "dot_bootstrap/windows/Windows-Bootstrap.ps1" | sha256sum }}
 
 START /WAIT "BootStrapping System" CMD /C %USERPROFILE%\.bootstrap\windows\setup.bat
 
