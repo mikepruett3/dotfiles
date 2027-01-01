@@ -57,6 +57,12 @@ GOTO :EOF
 
 :IsElevated
 
+REM If this window was started from PowerShell 7, it inherits pwsh's
+REM PSModulePath, and Windows PowerShell 5.1 (used below) then fails to load
+REM built-in modules (Get-CimInstance, Set-ExecutionPolicy, ...). Clearing it
+REM makes Windows PowerShell rebuild its own default module path.
+SET "PSModulePath="
+
 REM Set up sudo: built-in sudo on Windows 11, gsudo on Windows 10.
 REM Already elevated here, so run the script directly.
 PowerShell -NoProfile -ExecutionPolicy Bypass -File "%UserProfile%\.bootstrap\windows\ps1\Install-Sudo.ps1"
@@ -65,7 +71,10 @@ REM Set the Execution Policy for Windows PowerShell 5.1 (its default on
 REM Windows client is Restricted, which blocks the profile and its functions).
 REM Done early so it is set even if a later step fails. -Force skips the
 REM confirmation prompt. PowerShell 7 keeps its own policy (RemoteSigned).
-PowerShell -NoProfile -Command "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force"
+REM If this window inherited a Process-scope Bypass (e.g. started from the
+REM README bootstrap command), PowerShell still saves the setting but raises
+REM an "overridden by a more specific scope" error; that case is ignored.
+PowerShell -NoProfile -Command "try { Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force -ErrorAction Stop } catch [System.Security.SecurityException] { }; Write-Host ('Execution policy (CurrentUser): ' + (Get-ExecutionPolicy -Scope CurrentUser))"
 
 REM Note: "IF ERRORLEVEL 0" is always true (it means errorlevel >= 0), so each
 REM section below checks "IF NOT ERRORLEVEL 1" (errorlevel is 0) instead.
