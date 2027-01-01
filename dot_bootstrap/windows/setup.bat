@@ -26,13 +26,16 @@ REM ---------------------------------------------------------------------------
 :winget
 ECHO.
 ECHO Installing Package - %~1
-START "Install Package - %~1" /I /WAIT /B winget.exe install %~1
+REM --no-upgrade: install only if missing, never upgrade an existing package
+START "Install Package - %~1" /I /WAIT /B winget.exe install --no-upgrade %~1
 GOTO :EOF
 
+REM scoop and npm are .cmd scripts. START runs a .cmd with "cmd /K", which
+REM leaves an open prompt that has to be exited by hand, so use CALL instead.
 :scoop
 ECHO.
 ECHO Installing Package - %~1
-START "Install Package - %~1" /I /WAIT /B scoop install %~1
+CALL scoop install %~1
 GOTO :EOF
 
 :go
@@ -44,7 +47,7 @@ GOTO :EOF
 :npm
 ECHO.
 ECHO Installing NPM Package - %~1
-START "Install NPM Package - %~1" /I /WAIT /B npm install -g %~1
+CALL npm install -g %~1
 GOTO :EOF
 
 :refreshpath
